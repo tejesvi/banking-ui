@@ -19,6 +19,7 @@ export interface AccountRequest {
   mobileNumber: string; // 10-digit regex validated
   emailId: string;
   initialBalance?: number;
+  totalTransactionValue?: number;
 }
 
 // Matches TransactionType enum

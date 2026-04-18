@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { AccountApiService } from '../../../api/account-api.service';
-import { AccountResponse } from '../../core/models/account.model';
+import { AccountRequest, AccountResponse } from '../../core/models/account.model';
 import { TransactionResponse } from '../../core/models/transaction.model';
 import { TransactionApiService } from '../../../api/transaction-api.service';
 
@@ -162,12 +162,12 @@ import { TransactionApiService } from '../../../api/transaction-api.service';
                   @if (authService.isAdmin()) { All Bank Accounts } @else { Your Accounts }
                 </h2>
                 @if (authService.isAdmin()) {
-                  <a routerLink="/admin/accounts/new" class="action-btn primary">
+                  <button type="button" class="action-btn primary" (click)="openCreateAccountModal()">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                       <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                     </svg>
                     New Account
-                  </a>
+                  </button>
                 }
               </div>
 
@@ -191,7 +191,7 @@ import { TransactionApiService } from '../../../api/transaction-api.service';
                   </svg>
                   <p>No accounts found.</p>
                   @if (authService.isAdmin()) {
-                    <a routerLink="/admin/accounts/new" class="action-btn primary small">Create first account</a>
+                    <button type="button" class="action-btn primary small" (click)="openCreateAccountModal()">Create first account</button>
                   }
                 </div>
               } @else {
@@ -254,12 +254,12 @@ import { TransactionApiService } from '../../../api/transaction-api.service';
                   @if (authService.isAdmin()) { All Transactions } @else { Your Transactions }
                 </h2>
                 @if (authService.isAdmin()) {
-                  <a routerLink="/admin/accounts/new" class="action-btn primary">
+                  <button type="button" class="action-btn primary" (click)="openCreateAccountModal()">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                       <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                     </svg>
                     New Account
-                  </a>
+                  </button>
                 }
               </div>
 
@@ -331,7 +331,88 @@ import { TransactionApiService } from '../../../api/transaction-api.service';
             {{ errorMessage() }}
           </div>
         }
+
+        @if (successMessage()) {
+          <div class="toast-success">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 1a7 7 0 100 14A7 7 0 008 1zm3.35 4.85a.75.75 0 10-1.06-1.06L7.25 7.94 5.71 6.4a.75.75 0 10-1.06 1.06l2.07 2.07a.75.75 0 001.06 0l3.57-3.68z"/>
+            </svg>
+            {{ successMessage() }}
+          </div>
+        }
       </main>
+
+      @if (showCreateAccountModal()) {
+        <div class="modal-backdrop" (click)="closeCreateAccountModal()">
+          <div class="modal-card" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <div>
+                <h3>Create New Account</h3>
+                <p>Add a new bank account directly from the dashboard.</p>
+              </div>
+              <button type="button" class="icon-btn" (click)="closeCreateAccountModal()" aria-label="Close create account form">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                  <path d="M4.5 4.5l9 9M13.5 4.5l-9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+
+            <form class="modal-form" (ngSubmit)="createAccount()">
+              <div class="form-grid">
+                <div class="field-group">
+                  <label for="firstName">First Name</label>
+                  <input id="firstName" name="firstName" type="text" [(ngModel)]="newAccountForm.firstName" placeholder="Jane" />
+                </div>
+
+                <div class="field-group">
+                  <label for="lastName">Last Name</label>
+                  <input id="lastName" name="lastName" type="text" [(ngModel)]="newAccountForm.lastName" placeholder="Doe" />
+                </div>
+
+                <div class="field-group field-span-2">
+                  <label for="emailId">Email Address</label>
+                  <input id="emailId" name="emailId" type="email" [(ngModel)]="newAccountForm.emailId" placeholder="jane.doe@example.com" />
+                </div>
+
+                <div class="field-group field-span-2">
+                  <label for="address">Address</label>
+                  <input id="address" name="address" type="text" [(ngModel)]="newAccountForm.address" placeholder="123 Main Street" />
+                </div>
+
+                <div class="field-group">
+                  <label for="mobileNumber">Mobile Number</label>
+                  <input id="mobileNumber" name="mobileNumber" type="tel" [(ngModel)]="newAccountForm.mobileNumber" placeholder="10-digit number" />
+                </div>
+
+                <div class="field-group">
+                  <label for="initialBalance">Initial Balance</label>
+                  <input id="initialBalance" name="initialBalance" type="number" min="0" step="0.01" [(ngModel)]="newAccountForm.initialBalance" placeholder="0.00" />
+                </div>
+              </div>
+
+              @if (createAccountError()) {
+                <div class="inline-error">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M8 1a7 7 0 100 14A7 7 0 008 1zm-.75 3.75a.75.75 0 011.5 0v4a.75.75 0 01-1.5 0v-4zm.75 7a1 1 0 110-2 1 1 0 010 2z"/>
+                  </svg>
+                  {{ createAccountError() }}
+                </div>
+              }
+
+              <div class="modal-actions">
+                <button type="button" class="action-btn secondary" (click)="closeCreateAccountModal()">Cancel</button>
+                <button type="submit" class="action-btn primary" [disabled]="createAccountLoading()">
+                  @if (createAccountLoading()) {
+                    Creating...
+                  } @else {
+                    Create Account
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: [`
@@ -469,17 +550,138 @@ import { TransactionApiService } from '../../../api/transaction-api.service';
       padding: 12px 16px; color: #991b1b; font-size: 13px; margin-top: 16px;
     }
 
+    .toast-success {
+      display: flex; align-items: center; gap: 8px;
+      background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px;
+      padding: 12px 16px; color: #166534; font-size: 13px; margin-top: 16px;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; z-index: 200;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+      width: min(720px, 100%);
+      background: white; border-radius: 20px; border: 1px solid #e5e7eb;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 20px; padding: 24px 24px 16px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .modal-header h3 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #0f1e3d;
+    }
+
+    .modal-header p {
+      margin: 0;
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid #e5e7eb; background: white; color: #6b7280; cursor: pointer;
+    }
+
+    .icon-btn:hover { background: #f9fafb; color: #111827; }
+
+    .modal-form { padding: 20px 24px 24px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-group label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    .field-group input {
+      width: 100%;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: #111827;
+      background: white;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field-group input:focus {
+      outline: none;
+      border-color: #1a3a6e;
+      box-shadow: 0 0 0 3px rgba(26, 58, 110, 0.08);
+    }
+
+    .field-span-2 { grid-column: span 2; }
+
+    .inline-error {
+      display: flex; align-items: center; gap: 8px;
+      background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px;
+      padding: 12px 14px; color: #991b1b; font-size: 13px; margin-top: 16px;
+    }
+
+    .modal-actions {
+      display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;
+    }
+
     @media (max-width: 900px) { .stats-row { grid-template-columns: repeat(2,1fr); } }
-    @media (max-width: 600px) { .stats-row { grid-template-columns: 1fr; } .main-content { padding: 16px; } }
+    @media (max-width: 700px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .field-span-2 { grid-column: span 1; }
+      .modal-actions { flex-direction: column-reverse; }
+      .modal-actions .action-btn { justify-content: center; width: 100%; }
+    }
+    @media (max-width: 600px) {
+      .stats-row { grid-template-columns: 1fr; }
+      .main-content { padding: 16px; }
+      .section-header { flex-direction: column; align-items: stretch; gap: 12px; }
+      .modal-backdrop { padding: 16px; }
+    }
   `]
 })
 export class DashboardComponent implements OnInit {
   accounts = signal<AccountResponse[]>([]);
   loading = signal(true);
   errorMessage = signal('');
+  successMessage = signal('');
   activeTab = signal<'accounts' | 'transactions'>('accounts');
   today = new Date();
   transactions = signal<TransactionResponse[]>([]);
+  showCreateAccountModal = signal(false);
+  createAccountLoading = signal(false);
+  createAccountError = signal('');
+  newAccountForm = {
+    firstName: '',
+    lastName: '',
+    address: '',
+    mobileNumber: '',
+    emailId: '',
+    initialBalance: ''
+  };
+  private pendingRequests = 0;
 
   constructor(
     public authService: AuthService,
@@ -488,27 +690,7 @@ export class DashboardComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.accountApi.getMyAccounts().subscribe({
-      next: accs => {
-        this.accounts.set(accs);
-        this.loading.set(false);
-      },
-      error: (err: Error) => {
-        this.errorMessage.set(err.message);
-        this.loading.set(false);
-      }
-    });
-
-    this.transactionApi.getMyTransactions().subscribe({
-      next: txs => {
-        this.transactions.set(txs);
-        this.loading.set(false);
-      },
-      error: (err: Error) => {
-        this.errorMessage.set(err.message);
-        this.loading.set(false);
-      }
-    });
+    this.loadDashboardData();
   }
 
   usernameInitial(): string {
@@ -528,5 +710,159 @@ export class DashboardComponent implements OnInit {
 
   totalTxVolume(): number {
     return this.accounts().reduce((sum, a) => sum + (a.totalTransactionValue || 0), 0);
+  }
+
+  openCreateAccountModal(): void {
+    this.createAccountError.set('');
+    this.showCreateAccountModal.set(true);
+  }
+
+  closeCreateAccountModal(): void {
+    if (this.createAccountLoading()) {
+      return;
+    }
+
+    this.showCreateAccountModal.set(false);
+    this.createAccountError.set('');
+    this.resetCreateAccountForm();
+  }
+
+  createAccount(): void {
+    if (!this.authService.isAdmin()) {
+      return;
+    }
+
+    const firstName = this.newAccountForm.firstName.trim();
+    const lastName = this.newAccountForm.lastName.trim();
+    const address = this.newAccountForm.address.trim();
+    const emailId = this.newAccountForm.emailId.trim().toLowerCase();
+    const mobileNumber = this.newAccountForm.mobileNumber.replace(/\D/g, '');
+    const initialBalanceValue = this.newAccountForm.initialBalance;
+    const initialBalance = initialBalanceValue === '' ? 0 : Number(initialBalanceValue);
+    const totalTransactionValue = initialBalance;
+
+    if (!firstName || !lastName || !address || !emailId || !mobileNumber) {
+      this.createAccountError.set('Please fill in all required fields.');
+      return;
+    }
+
+    if (mobileNumber.length !== 10) {
+      this.createAccountError.set('Mobile number must be exactly 10 digits.');
+      return;
+    }
+
+    if (!emailId.includes('@')) {
+      this.createAccountError.set('Please enter a valid email address.');
+      return;
+    }
+
+    if (Number.isNaN(initialBalance) || initialBalance < 0) {
+      this.createAccountError.set('Initial balance must be a valid number greater than or equal to 0.');
+      return;
+    }
+
+    if (Number.isNaN(totalTransactionValue) || totalTransactionValue < 0) {
+      this.createAccountError.set('Total transaction value must be a valid number greater than or equal to 0.');
+      return;
+    }
+
+    const request: AccountRequest = {
+      firstName,
+      lastName,
+      address,
+      emailId,
+      mobileNumber,
+      initialBalance,
+      totalTransactionValue
+    };
+
+    this.createAccountLoading.set(true);
+    this.createAccountError.set('');
+
+    this.accountApi.createAccount(request).subscribe({
+      next: account => {
+        this.createAccountLoading.set(false);
+        this.accounts.update(accs => [account, ...accs].sort((a, b) => b.accountId - a.accountId));
+        this.showCreateAccountModal.set(false);
+        this.resetCreateAccountForm();
+        this.showSuccessMessage(`Account #${account.accountId} created for ${account.firstName} ${account.lastName}.`);
+      },
+      error: (err: Error) => {
+        this.createAccountLoading.set(false);
+        this.createAccountError.set(err.message || 'Failed to create account.');
+      }
+    });
+  }
+
+  private loadDashboardData(): void {
+    this.errorMessage.set('');
+    this.loadAccounts();
+    this.loadTransactions();
+  }
+
+  private loadAccounts(): void {
+    this.startRequest();
+
+    const request$ = this.authService.isAdmin()
+      ? this.accountApi.getAllAccounts()
+      : this.accountApi.getMyAccounts();
+
+    request$.subscribe({
+      next: accs => {
+        this.accounts.set([...accs].sort((a, b) => b.accountId - a.accountId));
+        this.finishRequest();
+      },
+      error: (err: Error) => {
+        this.errorMessage.set(err.message || 'Failed to load accounts.');
+        this.finishRequest();
+      }
+    });
+  }
+
+  private loadTransactions(): void {
+    this.startRequest();
+
+    const request$ = this.transactionApi.getMyTransactions();
+
+    request$.subscribe({
+      next: txs => {
+        this.transactions.set([...txs].sort((a, b) => b.timestamp - a.timestamp));
+        this.finishRequest();
+      },
+      error: (err: Error) => {
+        this.errorMessage.set(err.message || 'Failed to load transactions.');
+        this.finishRequest();
+      }
+    });
+  }
+
+  private startRequest(): void {
+    this.pendingRequests += 1;
+    this.loading.set(true);
+  }
+
+  private finishRequest(): void {
+    this.pendingRequests = Math.max(0, this.pendingRequests - 1);
+    this.loading.set(this.pendingRequests > 0);
+  }
+
+  private resetCreateAccountForm(): void {
+    this.newAccountForm = {
+      firstName: '',
+      lastName: '',
+      address: '',
+      mobileNumber: '',
+      emailId: '',
+      initialBalance: ''
+    };
+  }
+
+  private showSuccessMessage(message: string): void {
+    this.successMessage.set(message);
+    window.setTimeout(() => {
+      if (this.successMessage() === message) {
+        this.successMessage.set('');
+      }
+    }, 4000);
   }
 }
